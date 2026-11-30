@@ -37,7 +37,11 @@ The shift overview puts flagged and unchecked items near the top, with links to 
 
 ## Fictional practice shift
 
-Select **Try a practice shift** to create or reopen a separate practice truck with fictional bag items and a medication reminder. The tourniquet starts unchecked so a reviewer can mark it missing. A practice label remains visible and is included in handoff text and QR sender names. Reset practice replaces the practice truck only after confirmation; other profiles are preserved. Practice statuses, counts, and dates are fictional and are not an agency-approved checklist. See [the phone test](docs/PRACTICE_TEST.md) and [the demo script](docs/DEMO_SCRIPT.md).
+Select **Try a practice shift** to create or reopen a separate practice truck with fictional bag items and a medication reminder. The practice guide opens the tourniquet and medication entries directly. Mark the tourniquet missing, then open **Share handoff by QR** and choose **Try receiving on this device** to review and resolve a snapshot on the practice truck. A practice label remains visible and is included in handoff text and QR sender names. Reset practice replaces the practice truck only after confirmation; other profiles are preserved. Practice statuses, counts, and dates are fictional and are not an agency-approved checklist. See [the phone test](docs/PRACTICE_TEST.md) and [the demo script](docs/DEMO_SCRIPT.md).
+
+## Smart cabinets
+
+In the fictional practice truck, choose **Load cabinet bins** to add Airway, Trauma, Medications, and PEDS. **Take one** and **Return one** simulate sensor reports for individual bins. In Trauma, take two of the three gauze packs to trigger a low-stock flag in the shift overview and handoff. Return a pack to reach the minimum and clear the current flag. Previously shared handoffs keep their original counts. Cabinet counts are stored with the practice truck on this device.
 
 ## Checks
 

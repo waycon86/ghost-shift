@@ -46,3 +46,54 @@ test('creating a practice profile does not change an existing truck', () => {
   assert.equal(JSON.stringify(original), before);
   assert.ok(profiles.validStore({version:2, activeId:'practice-1', profiles:[original, demo]}));
 });
+
+test('a practice link opens the missing tourniquet and flagged medication without crew notes', async () => {
+  const handoff = require('../dist/handoff.js');
+  const now = new Date(2026, 10, 5, 12);
+  const items = practice.createItems(now);
+  const tourniquet = items.find(item => item.id === practice.equipmentId);
+  tourniquet.status = 'missing';
+  const packet = handoff.makePacket(items, 'PRACTICE: Medic 1', 'Crew note', false, now);
+  const token = await handoff.encode(packet);
+  const received = await handoff.decode(`https://example.test/#handoff=${token}`);
+  assert.equal(received.unit, 'PRACTICE: Medic 1');
+  assert.equal(received.note, '');
+  assert.equal(received.items.length, 2);
+  assert.ok(received.items.some(item => item.name === tourniquet.name && item.status === 'missing'));
+  assert.ok(received.items.some(item => item.kind === 'medication' && item.alerts.length === 2));
+});
+
+test('simulated cabinet readings update only the named bin and flow into both handoffs', async () => {
+  const handoff = require('../dist/handoff.js');
+  const { handoffText } = require('../dist/lib.js');
+  const original = practice.createItems();
+  const items = practice.addCabinetBins(original);
+  const bins = items.filter(item => item.cabinet);
+  assert.deepEqual(bins.map(item => item.cabinet), ['Airway', 'Trauma', 'Medications', 'PEDS']);
+  const [, gauze] = bins;
+
+  assert.equal(practice.applyCabinetReading(gauze, 1), true);
+  assert.deepEqual(bins.map(item => item.onHand), [4, 1, 4, 3]);
+  assert.equal(practice.applyCabinetReading(gauze, -1), false);
+  assert.equal(practice.applyCabinetReading(gauze, 1.5), false);
+  assert.equal(practice.applyCabinetReading(original[0], 1), false);
+  assert.equal(practice.addCabinetBins(items).find(item => item.id === gauze.id).onHand, 1);
+  assert.match(handoffText(items, ''), /Gauze packs \(Trauma\).*Low stock: 1 on hand/);
+  const packet = handoff.makePacket(items, 'PRACTICE: Medic 1', '', false);
+  const received = await handoff.decode(await handoff.encode(packet));
+  assert.ok(received.items.some(item => item.name === gauze.name && item.bag === 'Trauma cabinet' && item.onHand === 1));
+
+  assert.equal(practice.applyCabinetReading(gauze, 2), true);
+  assert.equal(alerts.needsAttention(gauze), false);
+  assert.ok(!handoff.makePacket(items, 'PRACTICE: Medic 1', '', false).items.some(item => item.name === gauze.name));
+  assert.equal(original.some(item => item.cabinet), false);
+});
+
+test('only complete directional beam crossings update the simulated count', () => {
+  const {countAfterPassage, beamPaths} = practice;
+  assert.equal(countAfterPassage(3, beamPaths.out), 2);
+  assert.equal(countAfterPassage(1, beamPaths.in), 2);
+  assert.equal(countAfterPassage(0, beamPaths.out), null);
+  assert.equal(countAfterPassage(3, [0,1,0]), null);
+  assert.equal(countAfterPassage(3, [0,3,0]), null);
+});

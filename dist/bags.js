@@ -27,11 +27,12 @@
   };
   function itemBag(item) { return bags.some(bag => bag.id === item.bag) ? item.bag : 'unassigned'; }
   function label(id) { return bags.find(bag => bag.id === id)?.name || 'Unassigned'; }
+  function itemLocation(item) { return item.cabinet ? `${item.cabinet} cabinet` : label(itemBag(item)); }
   function exampleItems(id) {
     return (examples[id] || []).map(([name, group], index) => ({
       id:`example-${id}-${index + 1}`, name, group, bag:id, kind:'equipment', status:'unchecked',
       note:'Example only — review your agency’s approved inventory', source:'Ghost Shift example; not an agency-approved list'
     }));
   }
-  return { bags, itemBag, label, exampleItems };
+  return { bags, itemBag, label, itemLocation, exampleItems };
 });
