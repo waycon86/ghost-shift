@@ -240,7 +240,35 @@
       });
     }
   }
+  function renderCabinets() {
+    const panel=byId('smartCabinets'), list=byId('cabinetSlots'), events=byId('cabinetEvents');
+    panel.hidden=!isPractice(); list.replaceChildren(); events.replaceChildren();
+    if(!isPractice()) return;
+    const profile=currentProfile(), model=window.GhostShiftCabinets;
+    byId('enableCabinets').hidden=Array.isArray(profile.sensorEvents);
+    if(!Array.isArray(profile.sensorEvents)) return;
+    model.slots.forEach(slot=>{
+      const item=state.items.find(i=>i.id===slot.id);
+      if(!item) return;
+      const card=element('div','panel');
+      card.append(element('h3','',slot.cabinet),element('p','',item.name),
+        element('strong','',Number.isSafeInteger(item.onHand)?String(item.onHand)+' on hand':'Count not set'),
+        element('p','',Number.isSafeInteger(item.onHand)&&item.onHand<item.minimum?'Below minimum':'Review physical stock'));
+      for(const direction of ['remove','return']){
+        const button=element('button','button button-outline',direction==='remove'?'Remove one':'Return one');
+        button.type='button';
+        button.disabled=!Number.isSafeInteger(item.onHand)||(direction==='remove'?item.onHand<=0:item.onHand>=slot.capacity);
+        button.addEventListener('click',()=>{
+          try{model.pulse(currentProfile(),slot.id,direction);save();render();byId('cabinetMessage').textContent=canSave?'Simulated event saved. Manual verification required.':'Event not saved to device.';}
+          catch(error){byId('cabinetMessage').textContent=error.message;}
+        });card.append(button);
+      }
+      list.append(card);
+    });
+    profile.sensorEvents.slice(0,10).forEach(event=>events.append(element('li','',new Date(event.at).toLocaleString()+' · '+event.cabinet+' · '+event.direction+' · '+event.before+' → '+event.after)));
+  }
   function render() {
+    renderCabinets();
     byId('practiceBanner').hidden = !isPractice();
     byId('resetPractice').hidden = !isPractice();
     byId('tryPractice').textContent = isPractice() ? 'Practice truck open' : 'Try a practice shift';
@@ -832,6 +860,10 @@
       catch (error) { if (!byId('scanDialog').open) openScanner('lookup'); byId('scanMessage').textContent = error.message || 'Could not open this item label.'; }
     }
     window.addEventListener('hashchange', openRestockHash); openRestockHash();
+    byId('enableCabinets').addEventListener('click',()=>{
+      if(!isPractice()) return;
+      window.GhostShiftCabinets.initialize(currentProfile());save();render();
+    });
     byId('scanInventory').addEventListener('click', () => openScanner('lookup'));
     byId('scanForEdit').addEventListener('click', () => openScanner('edit'));
     byId('startScan').addEventListener('click', startScanner);
