@@ -28,7 +28,7 @@
   }
   function resetProfile(profile, today = new Date()) {
     if (!profile || profile.practiceTag !== tag) throw new Error('Only a practice truck can be reset as a practice scenario.');
-    profile.items = createItems(today); profile.note = ''; delete profile.incoming;
+    profile.items = createItems(today); profile.note = ''; delete profile.incoming; delete profile.sensorEvents;
     return profile;
   }
   return { tag, dateInDays, createItems, resetProfile };
