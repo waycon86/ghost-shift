@@ -19,6 +19,7 @@
   <script src="./lib.js" defer></script>
   <script src="./handoff.js" defer></script>
   <script src="./vendor/qrcode.js" defer></script>
+  <script src="./cabinets.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -105,7 +106,12 @@
 
 
 
-        <section class="panel bag-panel" id="bags" aria-labelledby="bagsTitle">
+        <section class="panel" id="smartCabinets" aria-labelledby="cabinetTitle">
+<h2 id="cabinetTitle">Smart ambulance cabinets</h2><p>Simulated directional sensors in assigned slots. Fictional practice truck only; physical checks remain necessary.</p>
+<button class="button button-outline" type="button" id="enableCabinets">Initialize practice sensors</button>
+<p id="cabinetMessage" role="status"></p><div id="cabinetSlots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"></div>
+<h3>Recent simulated events</h3><ol id="cabinetEvents"></ol></section>
+<section class="panel bag-panel" id="bags" aria-labelledby="bagsTitle">
           <div class="bag-heading"><div><div class="section-kicker">CHECK BY LOCATION <span>✳</span></div><h2 id="bagsTitle">Bags &amp; truck loadout</h2><p>Choose a location to see its equipment and medications. Assign existing items using Edit.</p></div><button id="scanInventory" type="button" class="button button-outline">Scan / restock</button></div>
           <div class="bag-tabs" role="group" aria-label="Filter checks by bag or truck location" id="bagTabs"></div>
           <div class="bag-summary"><span id="bagSummary"></span><button class="button button-quiet" id="addBagExamples" type="button" hidden>Add sample items</button></div>
