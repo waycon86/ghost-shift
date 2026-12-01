@@ -717,7 +717,7 @@
       byId('searchInput').value = ''; byId('medCheckSearch').value = ''; byId('handoffNote').value = '';
       event.target.reset(); profileFormVisible(false); renderProfiles(); render(); renderMeds(); save(); showToast(`${name} created with a starter equipment checklist.`);
     });
-    byId('tryPractice').addEventListener('click', () => {
+    function openPractice(withCabinets) {
       const settings = profileSettings(); save();
       let profile = store.profiles.find(entry => entry.practiceTag === practice.tag);
       const created = !profile;
@@ -725,13 +725,18 @@
         profile = profiles.createProfile(newId(), 'Medic 1', 'Fictional practice agency', settings);
         profile.practiceTag = practice.tag; profile.items = practice.createItems(); store.profiles.push(profile);
       }
+      if (withCabinets) window.GhostShiftCabinets.initialize(profile);
       store.activeId = profile.id; state = {items:profile.items, note:profile.note};
       clearCheckFilters(); byId('handoffNote').value = state.note;
       byId('profileForm').reset(); profileFormVisible(false); editingProfile = false;
       restoreLibraryPreferences(); updateKitSummary(); renderProfiles(); render(); renderMeds(); save();
       showToast(created ? 'Fictional practice truck created. Your other trucks were kept.' : 'Practice truck opened with its saved changes.');
-      byId('bags').scrollIntoView({behavior:'smooth'});
-    });
+      const target = byId(withCabinets ? 'smartCabinets' : 'bags');
+      target.scrollIntoView({behavior:'smooth'});
+      if (withCabinets) byId('cabinetTitle').focus({preventScroll:true});
+    }
+    byId('tryPractice').addEventListener('click', () => openPractice(false));
+    byId('tryCabinetDemo').addEventListener('click', () => openPractice(true));
     byId('resetPractice').addEventListener('click', () => {
       if (!isPractice() || !window.confirm('Reset this practice truck to the fictional starting scenario? Changes and received handoffs in this practice truck will be cleared. Other trucks will not change.')) return;
       const profile = practice.resetProfile(currentProfile());
