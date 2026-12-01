@@ -114,14 +114,24 @@
 <section class="panel bag-panel" id="bags" aria-labelledby="bagsTitle">
           <div class="bag-heading"><div><div class="section-kicker">CHECK BY LOCATION <span>✳</span></div><h2 id="bagsTitle">Bags &amp; truck loadout</h2><p>Choose a location to see its equipment and medications. Assign existing items using Edit.</p></div><button id="scanInventory" type="button" class="button button-outline">Scan / restock</button></div>
           <div class="bag-tabs" role="group" aria-label="Filter checks by bag or truck location" id="bagTabs"></div>
-          <div class="bag-summary"><span id="bagSummary"></span><button class="button button-quiet" id="addBagExamples" type="button" hidden>Add sample items</button></div>
+          <div class="bag-summary"><span id="bagSummary"></span><button class="button button-quiet" id="addBagExamples" type="button" hidden>Add checklist examples</button></div>
           <p class="bag-note">Choose <strong>QR</strong> beside an item to create a label, or use <strong>Scan / restock</strong> to find a linked barcode. Sample items require agency review.</p>
         </section>
 
         <div class="workspace-grid">
           <div class="left-column">
           <section class="panel equipment-panel" id="equipment" aria-labelledby="equipmentTitle">
-            <div class="panel-heading"><div><div class="section-kicker">SUPPLIES <span>✳</span></div><h2 id="equipmentTitle">Equipment check</h2><p id="equipmentView">All locations · Select a status for each item.</p></div><button class="button button-outline add-button" id="toggleAdd" type="button" aria-expanded="false" aria-controls="addForm">+ <span>Add item</span></button></div>
+            <div class="panel-heading"><div><div class="section-kicker">SUPPLIES <span>✳</span></div><h2 id="equipmentTitle">Equipment check</h2><p id="equipmentView">All locations · Select a status for each item.</p></div><button class="button button-outline add-button" id="toggleAdd" type="button" aria-expanded="false" aria-controls="addForm">+ <span>Add manually</span></button></div>
+            <details class="add-form" id="equipmentCatalog">
+              <summary>Browse equipment catalog</summary>
+              <div class="form-row">
+                <label>Search equipment catalog<input type="search" id="equipmentCatalogSearch" placeholder="e.g. suction or splint"></label>
+                <label>Store in<select id="equipmentCatalogLocation"></select></label>
+              </div>
+              <p>Browse bag examples and equipment references for the selected state and vehicle level. <a href="#kits">Change reference settings</a></p>
+              <p id="equipmentCatalogCount" role="status"></p>
+              <div id="equipmentCatalogItems" class="equipment-catalog-items"></div>
+            </details>
             <form class="add-form" id="addForm" hidden>
               <div class="form-row"><label>Item name<input id="itemName" name="itemName" placeholder="e.g. Flashlight" maxlength="80" required></label><label>Category<input id="itemGroup" name="itemGroup" placeholder="e.g. Equipment" maxlength="40" required></label></div>
               <div class="form-row"><label>Location<select id="itemBag"></select></label><label>Note <span class="optional">optional</span><input id="itemNote" name="itemNote" placeholder="e.g. Check the batteries" maxlength="140"></label></div>

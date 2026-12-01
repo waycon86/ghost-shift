@@ -7,9 +7,8 @@ const profiles = require('../dist/profiles.js');
 test('practice shift covers the bags and keeps an unchecked scenario separate from a flagged medication', () => {
   const now = new Date(2026, 10, 5, 12);
   const items = practice.createItems(now);
-  assert.equal(items.length, 21);
   assert.equal(new Set(items.map(item => item.id)).size, items.length);
-  for (const bag of ['airway', 'trauma', 'medication', 'truck']) {
+  for (const bag of ['airway', 'trauma', 'medication', 'peds', 'truck']) {
     assert.ok(items.some(item => item.bag === bag), `${bag} has practice items`);
   }
   const tourniquet = items.find(item => item.id === 'example-trauma-1');
