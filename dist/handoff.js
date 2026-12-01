@@ -18,7 +18,7 @@
         flagged:items.filter(item => alerts.needsAttention(item, now)).length
       },
       items:selected.map(item => ({
-        name:String(item.name || '').slice(0, 80), kind:lib.itemKind(item), bag:bags.itemLocation(item),
+        name:String(item.name || '').slice(0, 80), kind:lib.itemKind(item), bag:bags.label(bags.itemBag(item)),
         status:item.status, alerts:alerts.itemAlerts(item, now), quantity:String(item.quantity || '').slice(0, 80),
         expiry:String(item.expiry || '').slice(0, 10),
         onHand:Number.isFinite(item.onHand) ? item.onHand : null,

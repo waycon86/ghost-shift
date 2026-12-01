@@ -1,33 +1,44 @@
-# Ghost Shift demo
+# Ghost Shift: demonstration script
+
+Target: about 90 seconds to two minutes. Record the real app on the phone it is meant to be used on. Everything shown here is fictional. Do not include patient information or use an actual operational checklist as demo data.
 
 ## Before recording
 
-Open **Try a practice shift**, reset it if you've used it before, and choose **Load cabinet bins** under **Smart cabinets**. Use the fictional Medic 1 profile throughout. Test the full sequence and return the Trauma count to three before recording.
+1. Open Ghost Shift and tap **Try a practice shift**. This creates or opens a separate fictional truck on your device without changing your other trucks.
+2. If you have used the practice truck before, tap **Reset practice** and confirm to return it to the starting scenario. This replaces only the practice truck's data.
+3. If using a second phone for the QR demonstration, verify beforehand that it has authorized access to the app and can open the link. The site preview is currently private. Do not share your credentials with anyone.
+4. Use only features you have actually tested, and describe Kiro work only after it really happens.
 
-## 0:00 to 0:20 | The shift change
+## Opening: 0:00 to 0:20
 
-“I'm Conway. I worked as an EMT, and I built Ghost Shift around a simple question: What got used on the last call, and what does the next crew need to replace?”
+**Say:** “Hi, I'm Conway. I worked as an EMT in Colorado, and I built Ghost Shift to help crews check supplies and pass the important details to the next shift.”
 
-Show the fictional Medic 1 truck with its **Airway**, **Trauma**, **Medications**, and **PEDS** cabinets.
+**Show:** The home screen, ghost mascot, and the fictional practice truck. Say the data is a demonstration, not an approved ambulance inventory.
 
-## 0:20 to 0:50 | Two packs come out
+## The check: 0:20 to 0:55
 
-“These buttons simulate what a cabinet sensor could report. Each bin tracks one supply. Watch what happens when two packs of gauze come out of Trauma.”
+**Show:** Select the trauma bag, find the practice tourniquet, and mark it **Missing**. Go back to the overview and show how the missing item appears under **What needs a look?**
 
-Tap **Take one** twice in Trauma, letting each crossing finish. Point out that the pack blocks A then B on the way out, and B then A on return. Show the count fall from three to one and the low-stock flag appear. Point out the PEDS child masks still have their own count and location.
+**Say:** “A crew can go bag by bag and flag something that's missing or low. The next shift gets a clear list of what needs attention.”
 
-## 0:50 to 1:25 | The next crew sees what to restock
+**Show:** Open the medication bag and point out the fictional low-stock and upcoming-expiration reminders.
 
-Open the **Handoff** and show **Trauma cabinet → Gauze packs**. Choose **Share handoff by QR**, then **Try receiving on this device** and **Review handoff**. Point out the cabinet name, quantity remaining, and minimum in the received snapshot.
+**Say:** “The app also flags dates and stock counts that are entered for medications. These are reminders to review, not treatment guidance.”
 
-Go back to Trauma and tap **Return one**. Show the count reach two and the low-stock flag clear from the live checklist. The received snapshot still shows what the sender reported at the time it was shared.
+**Optional:** Select **QR** beside an item to show its label, then select **Restock** and enter the fictional current count and quantity added. Explain that a scan opens a confirmation form and does not change stock by itself. The item label works only in the browser holding that truck's data. Show a camera scan only after testing it on the actual phone.
 
-## 1:25 to 1:45 | What comes next
+## Handoff: 0:55 to 1:25
 
-“The cabinet readings in this demo are simulated. Next I'd test one physical bin on a bench to see how reliably it counts packs coming in and out.”
+**Show:** The handoff summary and **Share handoff by QR**. If the receiving phone has access and scanning has been tested, scan the code, review the handoff on that phone, and mark an entry resolved.
 
-Describe any work done in Kiro using the actual feature and tools used.
+**Say:** “The QR shares a snapshot with the next crew. It doesn't automatically sync the truck's checklist, and it shouldn't contain patient information.”
 
-## Recording on Linux
+If a second phone is unavailable, show the QR and describe what a receiver with access can do. Do not claim you tested a physical scan if you have not.
 
-Record your browser and microphone in [OBS Studio](https://obsproject.com/download/). Trim the footage and add the title in [Kdenlive](https://kdenlive.org/download/). Keep the simulated sensors label visible.
+## Kiro and close: 1:25 to 1:50
+
+After working in Kiro, add a brief, truthful explanation of the specific feature Kiro helped build and how you used its tools. Show the actual work if possible. Do not claim Kiro built any part it did not build.
+
+**Say:** “Ghost Shift is an early prototype. I want to keep improving it with feedback from EMTs and their agencies.”
+
+Kiroween requests a public YouTube video shorter than three minutes. Check the current competition rules before submitting.

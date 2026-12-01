@@ -19,6 +19,7 @@
   <script src="./lib.js" defer></script>
   <script src="./handoff.js" defer></script>
   <script src="./vendor/qrcode.js" defer></script>
+  <script src="./cabinets.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -72,25 +73,6 @@
           </div>
         </section>
 
-        <section class="panel practice-route" id="practiceRoute" aria-labelledby="practiceRouteTitle" hidden>
-          <h2 id="practiceRouteTitle" tabindex="-1">Run a practice handoff</h2>
-          <ol>
-            <li><button type="button" class="reset-link" id="practiceEquipment">Open the practice tourniquet</button> and mark it Missing.</li>
-            <li><button type="button" class="reset-link" id="practiceMedication">Open the practice medication</button> to review its stock and date flags.</li>
-            <li><a href="#smartCabinets">Try the smart cabinets</a> to see a simulated stock change.</li>
-            <li><a href="#handoff">Open the handoff</a>, choose Share handoff by QR, then try the receiving view on this device.</li>
-          </ol>
-        </section>
-
-        <section class="panel smart-cabinets" id="smartCabinets" aria-labelledby="smartCabinetTitle" hidden>
-          <h2 id="smartCabinetTitle">Smart cabinets</h2>
-          <p>Simulated sensors count supplies taken from or returned to each cabinet on this practice truck.</p>
-          <button type="button" class="button button-primary" id="startCabinetDemo">Load cabinet bins</button>
-          <div class="cabinet-grid" id="cabinetBins"></div>
-          <p id="cabinetFeedback" role="status"></p>
-          <a href="#handoff" id="cabinetHandoff" hidden>See what the next crew needs to restock →</a>
-        </section>
-
         <section class="stats" aria-label="Current check summary">
           <div class="stat-card"><div class="stat-icon icon-sage" aria-hidden="true">▤</div><div><span class="stat-label">TOTAL ITEMS</span><div class="stat-value"><strong id="totalCount">0</strong><small>in this truck</small></div></div></div>
           <div class="stat-card"><div class="stat-icon icon-green" aria-hidden="true">✓</div><div><span class="stat-label">MARKED READY</span><div class="stat-value"><strong id="readyCount">0</strong><small>without flags</small></div></div></div>
@@ -124,17 +106,32 @@
 
 
 
-        <section class="panel bag-panel" id="bags" aria-labelledby="bagsTitle">
+        <section class="panel" id="smartCabinets" aria-labelledby="cabinetTitle">
+<h2 id="cabinetTitle">Smart ambulance cabinets</h2><p>Simulated directional sensors in assigned slots. Fictional practice truck only; physical checks remain necessary.</p>
+<button class="button button-outline" type="button" id="enableCabinets">Initialize practice sensors</button>
+<p id="cabinetMessage" role="status"></p><div id="cabinetSlots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"></div>
+<h3>Recent simulated events</h3><ol id="cabinetEvents"></ol></section>
+<section class="panel bag-panel" id="bags" aria-labelledby="bagsTitle">
           <div class="bag-heading"><div><div class="section-kicker">CHECK BY LOCATION <span>✳</span></div><h2 id="bagsTitle">Bags &amp; truck loadout</h2><p>Choose a location to see its equipment and medications. Assign existing items using Edit.</p></div><button id="scanInventory" type="button" class="button button-outline">Scan / restock</button></div>
           <div class="bag-tabs" role="group" aria-label="Filter checks by bag or truck location" id="bagTabs"></div>
-          <div class="bag-summary"><span id="bagSummary"></span><button class="button button-quiet" id="addBagExamples" type="button" hidden>Add sample items</button></div>
+          <div class="bag-summary"><span id="bagSummary"></span><button class="button button-quiet" id="addBagExamples" type="button" hidden>Add checklist examples</button></div>
           <p class="bag-note">Choose <strong>QR</strong> beside an item to create a label, or use <strong>Scan / restock</strong> to find a linked barcode. Sample items require agency review.</p>
         </section>
 
         <div class="workspace-grid">
           <div class="left-column">
           <section class="panel equipment-panel" id="equipment" aria-labelledby="equipmentTitle">
-            <div class="panel-heading"><div><div class="section-kicker">SUPPLIES <span>✳</span></div><h2 id="equipmentTitle">Equipment check</h2><p id="equipmentView">All locations · Select a status for each item.</p></div><button class="button button-outline add-button" id="toggleAdd" type="button" aria-expanded="false" aria-controls="addForm">+ <span>Add item</span></button></div>
+            <div class="panel-heading"><div><div class="section-kicker">SUPPLIES <span>✳</span></div><h2 id="equipmentTitle">Equipment check</h2><p id="equipmentView">All locations · Select a status for each item.</p></div><button class="button button-outline add-button" id="toggleAdd" type="button" aria-expanded="false" aria-controls="addForm">+ <span>Add manually</span></button></div>
+            <details class="add-form" id="equipmentCatalog">
+              <summary>Browse equipment catalog</summary>
+              <div class="form-row">
+                <label>Search equipment catalog<input type="search" id="equipmentCatalogSearch" placeholder="e.g. suction or splint"></label>
+                <label>Store in<select id="equipmentCatalogLocation"></select></label>
+              </div>
+              <p>Browse bag examples and equipment references for the selected state and vehicle level. <a href="#kits">Change reference settings</a></p>
+              <p id="equipmentCatalogCount" role="status"></p>
+              <div id="equipmentCatalogItems" class="equipment-catalog-items"></div>
+            </details>
             <form class="add-form" id="addForm" hidden>
               <div class="form-row"><label>Item name<input id="itemName" name="itemName" placeholder="e.g. Flashlight" maxlength="80" required></label><label>Category<input id="itemGroup" name="itemGroup" placeholder="e.g. Equipment" maxlength="40" required></label></div>
               <div class="form-row"><label>Location<select id="itemBag"></select></label><label>Note <span class="optional">optional</span><input id="itemNote" name="itemNote" placeholder="e.g. Check the batteries" maxlength="140"></label></div>
@@ -206,7 +203,7 @@
     <a class="mobile-nav-link" href="#handoff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h15M15 3l4 4-4 4M20 17H5m4-4-4 4 4 4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Handoff</span></a>
   </nav>
   <dialog class="edit-dialog" id="editDialog" aria-labelledby="editTitle"><form id="editForm"><div class="dialog-head"><div><div class="section-kicker">ITEM DETAILS</div><h2 id="editTitle">Edit an item</h2></div><button id="closeEdit" type="button" class="dialog-close" aria-label="Close">×</button></div><input type="hidden" id="editId"><div class="form-row"><label>Item name<input id="editName" maxlength="80" required></label><label>Category<input id="editGroup" maxlength="60" required></label></div><div class="form-row"><label>Location<select id="editBag"></select></label><label>Expiration date <span class="optional">optional</span><input id="editExpiry" type="date"></label></div><div class="form-row"><label>Quantity or package <span class="optional">optional</span><input id="editQuantity" maxlength="80" placeholder="e.g. 2 sealed packs"></label><label>Barcode <span class="optional">optional</span><input id="editBarcode" maxlength="80" placeholder="Enter or scan a product code"></label></div><div class="form-actions item-tools"><button id="scanForEdit" type="button" class="button button-outline">Link product barcode</button><button id="showItemQR" type="button" class="button button-outline">Show item QR label</button></div><div class="form-row stock-fields"><label>On hand <span class="optional">optional</span><input id="editOnHand" type="number" min="0" step="1" inputmode="numeric"></label><label>Minimum required <span class="optional">optional</span><input id="editMinimum" type="number" min="0" step="1" inputmode="numeric"></label></div><label>Notes / formulation <span class="optional">optional</span><input id="editNote" maxlength="140" placeholder="Add details for this item"></label><p class="dialog-note">Flags are reminders, not a substitute for checking your supplies and agency procedures.</p><div class="form-actions"><button type="submit" class="button button-primary">Save details</button><button id="cancelEdit" type="button" class="button button-quiet">Cancel</button></div></form></dialog>
-  <dialog class="edit-dialog share-dialog" id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-head"><div><div class="section-kicker">PASS IT ON</div><h2 id="shareTitle">Share a handoff</h2></div><button id="closeShare" type="button" class="dialog-close" aria-label="Close">×</button></div><p class="dialog-note">Share only inventory details, never patient information. Anyone who can scan the code can read it. The receiving person needs access to this app.</p><label class="share-check"><input id="includeHandoffNotes" type="checkbox"> Include written notes in the handoff</label><div id="qrOutput" class="qr-output"></div><p id="qrMessage" class="dialog-note" role="status"></p><label>Handoff link<textarea id="handoffLink" rows="3" readonly></textarea></label><button id="copyHandoffLink" type="button" class="button button-primary">Copy handoff link</button><button id="previewPracticeHandoff" type="button" class="button button-outline" hidden disabled>Try receiving on this device</button></dialog>
+  <dialog class="edit-dialog share-dialog" id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-head"><div><div class="section-kicker">PASS IT ON</div><h2 id="shareTitle">Share a handoff</h2></div><button id="closeShare" type="button" class="dialog-close" aria-label="Close">×</button></div><p class="dialog-note">Share only inventory details, never patient information. Anyone who can scan the code can read it. The receiving person must already have access and be signed in to this app.</p><label class="share-check"><input id="includeHandoffNotes" type="checkbox"> Include written notes in the handoff</label><div id="qrOutput" class="qr-output"></div><p id="qrMessage" class="dialog-note" role="status"></p><label>Handoff link<textarea id="handoffLink" rows="3" readonly></textarea></label><button id="copyHandoffLink" type="button" class="button button-primary">Copy handoff link</button></dialog>
   <dialog class="edit-dialog" id="receiveDialog" aria-labelledby="receiveTitle"><div class="dialog-head"><div><div class="section-kicker">INCOMING SHIFT</div><h2 id="receiveTitle">Open a handoff</h2></div><button id="closeReceive" type="button" class="dialog-close" aria-label="Close">×</button></div><label>Paste a handoff link or code<textarea id="receiveInput" rows="4" placeholder="Paste the link from the other crew"></textarea></label><p class="dialog-note">Only accept a handoff from a trusted crew and verify the contents. You can also scan the QR with your phone’s camera and open the link.</p><button id="importHandoff" type="button" class="button button-primary">Review handoff</button><p id="receiveError" role="status" class="dialog-note"></p></dialog>
   <dialog class="edit-dialog" id="scanDialog" aria-labelledby="scanTitle"><div class="dialog-head"><div><div class="section-kicker">INVENTORY LOOKUP</div><h2 id="scanTitle">Scan or find an item</h2></div><button id="closeScan" type="button" class="dialog-close" aria-label="Close">×</button></div><p class="dialog-note">Scan a linked product barcode or Ghost Shift item QR. Camera scanning depends on browser support. You can also enter a product code manually.</p><video id="scanVideo" class="scan-video" playsinline muted hidden></video><div class="form-actions"><button id="startScan" type="button" class="button button-outline">Start camera</button><button id="stopScan" type="button" class="button button-quiet" hidden>Stop camera</button></div><label><span id="scanInputLabel">Product barcode or item link</span><input id="manualBarcode" maxlength="2048" placeholder="Enter a code or paste an item link"></label><button id="useBarcode" type="button" class="button button-primary">Find item</button><p id="scanMessage" class="dialog-note" role="status"></p><div id="scanMatches" class="scan-matches"></div></dialog>
   <dialog class="edit-dialog" id="restockDialog" aria-labelledby="restockTitle"><form id="restockForm"><div class="dialog-head"><div><div class="section-kicker">UPDATE INVENTORY</div><h2 id="restockTitle">Record a restock</h2></div><button id="closeRestock" type="button" class="dialog-close" aria-label="Close">×</button></div><p id="restockItem" class="restock-item-title"></p><p id="restockExpiryHelp" class="dialog-note"></p><div class="form-row stock-fields"><label>Current on hand<input id="restockBefore" type="number" min="0" step="1" inputmode="numeric" required></label><label>Quantity added<input id="restockAmount" type="number" min="1" step="1" inputmode="numeric" required></label></div><label>Expiration date of added stock <span class="optional">IF APPLICABLE</span><input id="restockExpiry" type="date"></label><p class="dialog-note">Count individual units. If the new stock has a different expiration date, add it as a separate item so each batch can be reviewed.</p><label class="share-check"><input id="restockReady" type="checkbox"> Mark this item ready after restocking</label><p class="dialog-note">Stock and expiration alerts remain visible even when an item is marked ready. Changes are stored on this device.</p><details id="restockHistory" class="restock-history" hidden><summary>Recent restocks <span id="restockHistoryCount"></span></summary><p>Up to 20 records saved on this device. Manual edits are not included.</p><ol id="restockHistoryList"></ol></details><p id="restockError" class="dialog-note restock-error" role="alert"></p><div class="form-actions"><button type="submit" class="button button-primary">Save restock</button><button id="cancelRestock" type="button" class="button button-quiet">Cancel</button></div></form></dialog>

@@ -3,7 +3,7 @@
   const { counts, filterItems, handoffText, itemKind } = window.GhostShift;
   const { equipmentFor, addMissing, medicationExamplesFor, jurisdictions, referenceAvailable } = window.GhostShiftCatalog;
   const { itemAlerts, needsAttention } = window.GhostShiftAlerts;
-  const { bags, itemBag, label:bagLabel, itemLocation, exampleItems } = window.GhostShiftBags;
+  const { bags, itemBag, label:bagLabel, exampleItems, starterEquipment } = window.GhostShiftBags;
   const practice = window.GhostShiftPractice;
   const stock = window.GhostShiftStock;
   const profiles = window.GhostShiftProfiles;
@@ -15,6 +15,7 @@
     airway:'<path d="M12 4v6M10 8c-2-3-4-2-5 1L3 15c-.5 2 1 4 3 4 3 0 5-3 5-7V9M14 8c2-3 4-2 5 1l2 6c.5 2-1 4-3 4-3 0-5-3-5-7V9"/>',
     trauma:'<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 13.5h6M12 10.5v6"/>',
     medication:'<path d="M8 4.5h8v3l1.5 2v9a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5v-9L8 7.5zM8 7.5h8M9.5 13.5h5M12 11v5"/>',
+    peds:'<circle cx="12" cy="6" r="2.5"/><path d="M6 11h12M12 10v5m0 0-4 5m4-5 4 5"/>',
     truck:'<path d="M3 7h12v10H3zM15 10h3l3 3v4h-6zM7 17v2M18 17v2M7 10v4M5 12h4"/>',
     unassigned:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/>'
   };
@@ -97,7 +98,7 @@
     byId('profileAgency').textContent = currentProfile().agency ? `Agency or station: ${currentProfile().agency}` : 'Stored only on this device.';
   }
   function populateBagSelects() {
-    ['itemBag','medBag','editBag'].forEach(id => {
+    ['itemBag','medBag','editBag','equipmentCatalogLocation'].forEach(id => {
       const select = byId(id); select.replaceChildren();
       bags.forEach(bag => select.add(new Option(bag.name, bag.id)));
     });
@@ -162,7 +163,7 @@
       if (item.status === 'missing') description.push('Missing');
       description.push(...itemAlerts(item));
       const copy = element('span', 'focus-item-copy');
-      copy.append(element('strong', '', item.name), element('small', '', `${itemLocation(item)} · ${description.join(' · ')}`));
+      copy.append(element('strong', '', item.name), element('small', '', `${bagLabel(itemBag(item))} · ${description.join(' · ')}`));
       button.append(copy, element('span', 'focus-arrow', '→'));
       button.setAttribute('aria-label', `Review ${item.name}, ${description.join(', ')}`); list.append(button);
     });
@@ -201,7 +202,7 @@
         symbol.setAttribute('aria-hidden', 'true');
         const copy = element('div', 'item-copy');
         copy.append(element('div', 'item-name', item.name));
-        copy.append(element('div', 'item-bag', itemLocation(item)));
+        copy.append(element('div', 'item-bag', bagLabel(itemBag(item))));
         if (item.note) copy.append(element('div', 'item-note', item.note));
         if (item.source) copy.append(element('div', 'item-source', `Reference: ${item.source}`));
         const meta = [item.quantity ? `Quantity / package: ${item.quantity}` : '', Number.isFinite(item.onHand) ? `On hand: ${item.onHand}` : '', Number.isFinite(item.minimum) ? `Minimum: ${item.minimum}` : '', item.expiry ? `Expiration: ${item.expiry}` : ''].filter(Boolean).join(' · ');
@@ -240,56 +241,96 @@
       });
     }
   }
-  function focusChecklistItem(id) {
-    const item = state.items.find(entry => entry.id === id);
-    if (!item) return;
-    clearCheckFilters(); render();
-    const list = byId(itemKind(item) === 'medication' ? 'medicationCheckList' : 'itemList');
-    const target = Array.from(list.querySelectorAll('button[data-action="status"]')).find(entry => entry.dataset.id === id)?.closest('.item-row');
-    if (target) {
-      target.scrollIntoView({behavior:'smooth', block:'center'});
-      target.focus({preventScroll:true});
-    }
-  }
   function renderCabinets() {
-    const panel = byId('smartCabinets');
-    panel.hidden = !isPractice();
-    const bins = byId('cabinetBins');
-    bins.replaceChildren();
-    if (panel.hidden) return;
-
-    const items = practice.cabinetBins.map(bin => state.items.find(item => item.id === bin.id));
-    byId('startCabinetDemo').hidden = items.every(Boolean);
-    byId('startCabinetDemo').textContent = items.some(Boolean) ? 'Restore missing bins' : 'Load cabinet bins';
-    byId('cabinetHandoff').hidden = !items.some(Boolean);
-    items.filter(Boolean).forEach(item => {
-      const card = element('section', 'cabinet-card');
-      const stockFlag = item.onHand < item.minimum ? ' · Low stock' : '';
-      card.append(element('h3', '', itemLocation(item)), element('p', '', item.name));
-      card.append(element('strong', stockFlag ? 'cabinet-low' : '', `${item.onHand ?? 'Unknown'} on hand · Minimum ${item.minimum ?? 'unset'}${stockFlag}`));
-      const actions = element('div', 'cabinet-controls');
-      for (const [change, label] of [[-1, 'Take one'], [1, 'Return one']]) {
-        const button = element('button', 'button button-outline', label);
+    const panel=byId('smartCabinets'), list=byId('cabinetSlots'), events=byId('cabinetEvents');
+    panel.hidden=!isPractice(); list.replaceChildren(); events.replaceChildren();
+    if(!isPractice()) return;
+    const profile=currentProfile(), model=window.GhostShiftCabinets;
+    byId('enableCabinets').hidden=Array.isArray(profile.sensorEvents);
+    if(!Array.isArray(profile.sensorEvents)) return;
+    model.slots.forEach(slot=>{
+      const item=state.items.find(i=>i.id===slot.id);
+      if(!item) return;
+      const card=element('div','panel');
+      card.append(element('h3','',slot.cabinet),element('p','',item.name),
+        element('strong','',Number.isSafeInteger(item.onHand)?String(item.onHand)+' on hand':'Count not set'),
+        element('p','',Number.isSafeInteger(item.onHand)&&item.onHand<item.minimum?'Below minimum':'Review physical stock'));
+      const site = new URL(location.pathname, location.origin).href;
+      const label = stock.makeLabelURL(site, profile.id, item.id);
+      const scan = element('button', 'button button-outline', 'Simulate QR scan');
+      const visual = element('div', 'cabinet-scan-visual');
+      visual.hidden = true;
+      let scanned = null;
+      const controls = ['Remove one', 'Return one'].map(title => {
+        const button = element('button', 'button button-outline', title);
         button.type = 'button';
-        button.dataset.bin = item.id;
-        button.dataset.change = change;
-        button.disabled = !Number.isSafeInteger(item.onHand) || (change < 0 ? item.onHand <= 0 : item.onHand >= Number.MAX_SAFE_INTEGER);
-        button.setAttribute('aria-label', `${label}: ${item.name}, ${itemLocation(item)}`);
-        actions.append(button);
-      }
-      const track = element('div', 'cabinet-beams');
-      track.setAttribute('aria-hidden', 'true');
-      track.append(element('span', '', 'Inside'), element('span', 'cabinet-beam', 'A'),
-        element('span', 'cabinet-beam', 'B'), element('span', '', 'Outside'), element('span', 'cabinet-pack'));
-      card.append(track, actions);
-      bins.append(card);
+        button.disabled = true;
+        return button;
+      });
+      scan.type = 'button';
+      scan.addEventListener('click', () => {
+        try {
+          visual.replaceChildren(drawQR(label), element('p', '', `QR identified: ${item.name}`));
+          scanned = stock.parseLabel(label, site);
+          visual.hidden = false;
+          controls[0].disabled = !Number.isSafeInteger(item.onHand) || item.onHand <= 0;
+          controls[1].disabled = !Number.isSafeInteger(item.onHand) || item.onHand >= slot.capacity;
+        } catch (error) {
+          byId('cabinetMessage').textContent = error.message;
+        }
+      });
+      controls.forEach((button, index) => button.addEventListener('click', () => {
+        if (!scanned || currentProfile() !== profile || !profile.items.includes(item)) return;
+        const readings = index === 0 ? [0,1,3,2,0] : [0,2,3,1,0];
+        try {
+          const event = model.recordScan(profile, slot.id, scanned, readings);
+          scanned = null;
+          save(); render();
+          const order = index === 0 ? 'A → A+B → B' : 'B → A+B → A';
+          byId('cabinetMessage').textContent = canSave
+            ? `Simulated QR · ${item.name} · Beams ${order} → clear · ${event.before} → ${event.after} on hand`
+            : 'Event not saved to device.';
+        } catch (error) {
+          byId('cabinetMessage').textContent = error.message;
+        }
+      }));
+      card.append(scan, visual, ...controls);
+      list.append(card);
+    });
+    profile.sensorEvents.slice(0,10).forEach(event=>events.append(element('li','',new Date(event.at).toLocaleString()+' · '+event.cabinet+' · '+event.direction+' · '+event.before+' → '+event.after)));
+  }
+  function catalogEquipment() {
+    const vehicle = document.querySelector('input[name="vehicle"]:checked').value;
+    const templates = bags.flatMap(bag => exampleItems(bag.id)).filter(item => itemKind(item) === 'equipment');
+    return templates.concat(equipmentFor(vehicle, byId('referenceState').value));
+  }
+
+  function renderEquipmentCatalog() {
+    if (!byId('equipmentCatalog').open) return;
+    const query = byId('equipmentCatalogSearch').value.trim().toLowerCase();
+    const matches = catalogEquipment().filter(item => [item.name, item.group, item.source]
+      .some(value => value?.toLowerCase().includes(query)));
+    const list = byId('equipmentCatalogItems');
+    list.replaceChildren();
+    byId('equipmentCatalogCount').textContent = matches.length ? `${matches.length} matching equipment entries` : 'No matching equipment.';
+    matches.forEach(item => {
+      const row = element('div', 'med-item');
+      const details = element('div', '');
+      details.append(element('strong', '', item.name), element('div', 'item-meta', item.source));
+      const saved = state.items.some(entry => entry.id === item.id);
+      const button = element('button', 'button button-outline', saved ? 'Added' : 'Add');
+      button.type = 'button';
+      button.disabled = saved;
+      button.dataset.equipmentId = item.id;
+      button.setAttribute('aria-label', saved ? `${item.name} already added` : `Add ${item.name}`);
+      row.append(details, button);
+      list.append(row);
     });
   }
+
   function render() {
+    renderEquipmentCatalog();
     renderCabinets();
-    byId('practiceRoute').hidden = !isPractice();
-    byId('practiceEquipment').disabled = !state.items.some(item => item.id === practice.equipmentId);
-    byId('practiceMedication').disabled = !state.items.some(item => item.id === practice.medicationId);
     byId('practiceBanner').hidden = !isPractice();
     byId('resetPractice').hidden = !isPractice();
     byId('tryPractice').textContent = isPractice() ? 'Practice truck open' : 'Try a practice shift';
@@ -329,7 +370,7 @@
       const summaryList = byId(listId); summaryList.replaceChildren();
       const attention = items.filter(item => needsAttention(item));
       if (!attention.length) summaryList.append(element('li', '', items.length ? 'No items flagged.' : empty));
-      attention.forEach(item => summaryList.append(element('li', '', `${item.cabinet ? `${itemLocation(item)} → ` : ''}${item.name} — ${item.status === 'low' ? 'low' : item.status === 'missing' ? 'missing' : 'review'}${itemAlerts(item).length ? ` · ${itemAlerts(item).join(' · ')}` : ''}${item.note ? ` · ${item.note}` : ''}${item.quantity ? ` · ${item.quantity}` : ''}${item.expiry ? ` · Expires ${item.expiry}` : ''}`)));
+      attention.forEach(item => summaryList.append(element('li', '', `${item.name} — ${item.status === 'low' ? 'low' : item.status === 'missing' ? 'missing' : 'review'}${itemAlerts(item).length ? ` · ${itemAlerts(item).join(' · ')}` : ''}${item.note ? ` · ${item.note}` : ''}${item.quantity ? ` · ${item.quantity}` : ''}${item.expiry ? ` · Expires ${item.expiry}` : ''}`)));
       const unchecked = counts(items).unchecked;
       byId(uncheckedId).textContent = !items.length ? 'No items to check yet.' : unchecked ? `${unchecked} ${unchecked === 1 ? 'item is' : 'items are'} still waiting to be checked.` : 'All items have been checked.';
     }
@@ -388,6 +429,7 @@
     medicationLink.textContent = resource ? resource.label : 'Find your state EMS office ↗';
     byId('kitSummary').textContent = hasReference ? `${total} equipment prompts · ${vehicle === 'bls' ? 'BLS ground ambulance' : 'BLS plus ALS package'}` : `No ${stateName} reference list added yet`;
     byId('addKit').disabled = !hasReference;
+    renderEquipmentCatalog();
     byId('referenceBadge').textContent = `${stateName.toLocaleUpperCase()} · ${hasReference ? 'REFERENCE' : 'CUSTOM LIST'}`;
     byId('scopeSnapshot').textContent = isColorado
       ? 'Colorado medication examples below change with the provider level. They are a small selection, not a complete formulary, stocking list, or authorization.'
@@ -445,34 +487,23 @@
     for (let row = 0; row < modules; row++) for (let column = 0; column < modules; column++) if (qr.isDark(row, column)) context.fillRect((column + border) * scale, (row + border) * scale, scale, scale);
     return canvas;
   }
-  let handoffRequest = 0;
   async function prepareHandoffQR() {
-    const request = ++handoffRequest;
-    const preview = byId('previewPracticeHandoff');
-    preview.hidden = !isPractice();
-    preview.disabled = true;
     byId('qrOutput').replaceChildren(); byId('handoffLink').value = ''; byId('qrMessage').textContent = 'Preparing handoff…';
     try {
       const unit = `${isPractice() ? 'PRACTICE: ' : ''}${currentProfile().name}`;
       const packet = handoffTools.makePacket(state.items, unit, state.note, byId('includeHandoffNotes').checked);
       const token = await handoffTools.encode(packet);
-      if (request !== handoffRequest || !byId('shareDialog').open) return;
       if (token.length > 20000) throw new Error('This handoff is too large for a link. Copy or download the text summary instead.');
       const link = new URL(location.pathname, location.origin); link.hash = `handoff=${token}`;
       byId('handoffLink').value = link.href;
-      preview.disabled = false;
       try { byId('qrOutput').append(drawQR(link.href)); byId('qrMessage').textContent = `${packet.items.length} flagged or unchecked ${packet.items.length === 1 ? 'item' : 'items'} included. Scan with a phone camera.`; }
       catch (error) { byId('qrMessage').textContent = error.message; }
-    } catch (error) {
-      if (request === handoffRequest) byId('qrMessage').textContent = error.message || 'Could not create the handoff.';
-    }
+    } catch (error) { byId('qrMessage').textContent = error.message || 'Could not create the handoff.'; }
   }
   async function reviewHandoff(value) {
-    const profile = currentProfile();
     const packet = await handoffTools.decode(value);
-    if (currentProfile() !== profile || !byId('receiveDialog').open) return false;
-    if (profile.incoming && !window.confirm('Replace the previously received handoff for this truck?')) return false;
-    profile.incoming = {packet, resolved:[]}; save(); renderIncoming();
+    if (currentProfile().incoming && !window.confirm('Replace the previously received handoff for this truck?')) return false;
+    currentProfile().incoming = {packet, resolved:[]}; save(); renderIncoming();
     if (location.hash.startsWith('#handoff=')) history.replaceState(null, '', `${location.pathname}${location.search}`);
     return true;
   }
@@ -480,7 +511,7 @@
   function openRestock(item) {
     restockTarget = {truck:currentProfile().id, item:item.id};
     byId('restockForm').reset();
-    byId('restockItem').textContent = `${item.name} · ${itemLocation(item)}${isPractice() ? ' · PRACTICE' : ''}`;
+    byId('restockItem').textContent = `${item.name} · ${bagLabel(itemBag(item))}${isPractice() ? ' · PRACTICE' : ''}`;
     byId('restockBefore').value = Number.isSafeInteger(item.onHand) && item.onHand >= 0 ? item.onHand : '';
     byId('restockExpiryHelp').textContent = item.expiry ? `Currently recorded expiration: ${item.expiry}. Verify the added stock’s date below.` : 'No expiration date is recorded for this item.';
     byId('restockError').textContent = '';
@@ -601,7 +632,7 @@
     byId('scanMessage').textContent = `${matches.length} matching ${matches.length === 1 ? 'item' : 'items'} found. Choose the correct entry and expiration date.`;
     matches.forEach(item => {
       const row = element('div', 'scan-match'); const copy = element('div', '');
-      copy.append(element('strong', '', item.name), element('small', '', [itemLocation(item), item.expiry ? `Expires ${item.expiry}` : 'No date recorded', Number.isFinite(item.onHand) ? `${item.onHand} on hand` : 'Count not set'].join(' · ')));
+      copy.append(element('strong', '', item.name), element('small', '', [bagLabel(itemBag(item)), item.expiry ? `Expires ${item.expiry}` : 'No date recorded', Number.isFinite(item.onHand) ? `${item.onHand} on hand` : 'Count not set'].join(' · ')));
       const actions = element('div', 'scan-match-actions');
       for (const [action, label] of [['restock','Restock'], ['view','View item']]) {
         const button = element('button', 'button button-outline', label); button.type = 'button';
@@ -649,55 +680,13 @@
     }
     window.addEventListener('hashchange', updateNavigation); updateNavigation();
     byId('focusItems').addEventListener('click', event => {
-      const button = event.target.closest('button[data-focus-id]');
-      if (button) focusChecklistItem(button.dataset.focusId);
+      const button = event.target.closest('button[data-focus-id]'); if (!button) return;
+      const item = state.items.find(entry => entry.id === button.dataset.focusId); if (!item) return;
+      clearCheckFilters(); render();
+      const list = byId(itemKind(item) === 'medication' ? 'medicationCheckList' : 'itemList');
+      const target = Array.from(list.querySelectorAll('button[data-action="status"]')).find(entry => entry.dataset.id === item.id)?.closest('.item-row');
+      if (target) { target.scrollIntoView({behavior:'smooth', block:'center'}); target.focus({preventScroll:true}); }
     });
-    byId('startCabinetDemo').addEventListener('click', () => {
-      if (!isPractice()) return;
-      state.items = practice.addCabinetBins(state.items);
-      save(); render();
-      byId('cabinetFeedback').textContent = 'Practice cabinet bins loaded.';
-      byId('cabinetBins').querySelector('button')?.focus();
-    });
-    let passageActive = false;
-    byId('cabinetBins').addEventListener('click', async event => {
-      const button = event.target.closest('button[data-bin]');
-      if (!isPractice() || !button || passageActive) return;
-      const profile = currentProfile();
-      const item = state.items.find(entry => entry.id === button.dataset.bin);
-      const before = item?.onHand;
-      const outward = Number(button.dataset.change) < 0;
-      const sequence = practice.beamPaths[outward ? 'out' : 'in'];
-      if (practice.countAfterPassage(before, sequence) === null) return;
-      const track = button.closest('.cabinet-card').querySelector('.cabinet-beams');
-      const [beamA, beamB] = track.querySelectorAll('.cabinet-beam');
-      const feedback = byId('cabinetFeedback');
-      const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const readings = [];
-      passageActive = true;
-      try {
-        for (const [step, reading] of sequence.entries()) {
-          track.style.setProperty('--pack-position', [12,37,50,63,88][outward ? step : 4 - step] + '%');
-          beamA.classList.toggle('blocked', Boolean(reading & 1));
-          beamB.classList.toggle('blocked', Boolean(reading & 2));
-          feedback.textContent = ['Both beams clear.', 'Beam A blocked.', 'Beam B blocked.', 'Both beams blocked.'][reading];
-          readings.push(reading);
-          if (animate) await new Promise(resolve => setTimeout(resolve, 250));
-          if (!track.isConnected || currentProfile() !== profile || item.onHand !== before) return;
-        }
-      } finally {
-        passageActive = false;
-      }
-      const count = practice.countAfterPassage(before, readings);
-      if (count === null || !practice.applyCabinetReading(item, count)) return;
-      save(); render();
-      const flag = item.onHand < item.minimum ? ' Low stock.' : '';
-      byId('cabinetFeedback').textContent = `${itemLocation(item)}, ${item.name}: ${count} on hand.${flag}`;
-      const controls = Array.from(byId('cabinetBins').querySelectorAll('button')).filter(control => control.dataset.bin === item.id && !control.disabled);
-      (controls.find(control => control.dataset.change === button.dataset.change) || controls[0])?.focus();
-    });
-    byId('practiceEquipment').addEventListener('click', () => focusChecklistItem(practice.equipmentId));
-    byId('practiceMedication').addEventListener('click', () => focusChecklistItem(practice.medicationId));
     [['focusEquipment','equipment'], ['focusMedication','medication']].forEach(([id, kind]) => byId(id).addEventListener('click', () => {
       const mode = byId(id).dataset.mode; clearCheckFilters();
       if (kind === 'medication') medicationFilter = mode; else filter = mode;
@@ -722,10 +711,11 @@
       if (editingProfile) { currentProfile().name = name; currentProfile().agency = byId('profileAgencyInput').value.trim(); event.target.reset(); profileFormVisible(false); renderProfiles(); save(); showToast('Truck details saved.'); return; }
       const settings = profileSettings(); save();
       const profile = profiles.createProfile(newId(), name, byId('profileAgencyInput').value.trim(), settings);
+      profile.items = starterEquipment();
       store.profiles.push(profile); store.activeId = profile.id; state = {items:profile.items, note:profile.note};
       bagFilter = 'all'; filter = 'all'; query = ''; category = ''; medicationFilter = 'all'; medicationQuery = '';
       byId('searchInput').value = ''; byId('medCheckSearch').value = ''; byId('handoffNote').value = '';
-      event.target.reset(); profileFormVisible(false); renderProfiles(); render(); renderMeds(); save(); showToast(`${name} created on this device.`);
+      event.target.reset(); profileFormVisible(false); renderProfiles(); render(); renderMeds(); save(); showToast(`${name} created with a starter equipment checklist.`);
     });
     byId('tryPractice').addEventListener('click', () => {
       const settings = profileSettings(); save();
@@ -740,13 +730,12 @@
       byId('profileForm').reset(); profileFormVisible(false); editingProfile = false;
       restoreLibraryPreferences(); updateKitSummary(); renderProfiles(); render(); renderMeds(); save();
       showToast(created ? 'Fictional practice truck created. Your other trucks were kept.' : 'Practice truck opened with its saved changes.');
-      byId('practiceRouteTitle').focus();
+      byId('bags').scrollIntoView({behavior:'smooth'});
     });
     byId('resetPractice').addEventListener('click', () => {
       if (!isPractice() || !window.confirm('Reset this practice truck to the fictional starting scenario? Changes and received handoffs in this practice truck will be cleared. Other trucks will not change.')) return;
       const profile = practice.resetProfile(currentProfile());
       state = {items:profile.items, note:profile.note}; clearCheckFilters(); byId('handoffNote').value = '';
-      byId('cabinetFeedback').textContent = '';
       save(); render(); renderMeds(); showToast('Fictional practice scenario reset.');
     });
     byId('bagTabs').addEventListener('click', event => {
@@ -863,6 +852,19 @@
     byId('searchInput').addEventListener('input', event => { query = event.target.value; renderList(); });
     byId('medCheckSearch').addEventListener('input', event => { medicationQuery = event.target.value; renderList('medication'); });
     byId('categoryFilter').addEventListener('change', event => { category = event.target.value; renderList(); });
+    byId('equipmentCatalog').addEventListener('toggle', renderEquipmentCatalog);
+    byId('equipmentCatalogSearch').addEventListener('input', renderEquipmentCatalog);
+    byId('equipmentCatalogItems').addEventListener('click', event => {
+      const button = event.target.closest('button[data-equipment-id]');
+      if (!button || button.disabled) return;
+      const item = catalogEquipment().find(entry => entry.id === button.dataset.equipmentId);
+      if (!item) return;
+      const bag = byId('equipmentCatalogLocation').value;
+      state.items = addMissing(state.items, [{...item, bag, kind:'equipment'}]);
+      save(); render();
+      byId('equipmentCatalogSearch').focus();
+      showToast(`${item.name} added to ${bagLabel(bag)}.`);
+    });
     byId('toggleAdd').addEventListener('click', () => { const show = byId('addForm').hidden; if (show) byId('itemBag').value = bagFilter === 'all' ? 'unassigned' : bagFilter; formVisible(show); });
     byId('cancelAdd').addEventListener('click', () => { formVisible(false); byId('toggleAdd').focus(); });
     byId('addForm').addEventListener('submit', event => {
@@ -916,14 +918,6 @@
       catch (_) { byId('handoffLink').focus(); byId('handoffLink').select(); showToast('Select and copy the handoff link.'); }
     });
     byId('receiveHandoff').addEventListener('click', () => { byId('receiveInput').value = ''; byId('receiveError').textContent = ''; byId('receiveDialog').showModal(); });
-    byId('previewPracticeHandoff').addEventListener('click', () => {
-      const link = byId('handoffLink').value;
-      if (!isPractice() || !link) return;
-      byId('shareDialog').close();
-      byId('receiveInput').value = link;
-      byId('receiveError').textContent = 'Practice link loaded. Select Review handoff to open the receiving view.';
-      byId('receiveDialog').showModal();
-    });
     byId('closeReceive').addEventListener('click', () => byId('receiveDialog').close());
     byId('importHandoff').addEventListener('click', async () => {
       byId('receiveError').textContent = '';
@@ -943,6 +937,10 @@
       catch (error) { if (!byId('scanDialog').open) openScanner('lookup'); byId('scanMessage').textContent = error.message || 'Could not open this item label.'; }
     }
     window.addEventListener('hashchange', openRestockHash); openRestockHash();
+    byId('enableCabinets').addEventListener('click',()=>{
+      if(!isPractice()) return;
+      window.GhostShiftCabinets.initialize(currentProfile());save();render();
+    });
     byId('scanInventory').addEventListener('click', () => openScanner('lookup'));
     byId('scanForEdit').addEventListener('click', () => openScanner('edit'));
     byId('startScan').addEventListener('click', startScanner);
