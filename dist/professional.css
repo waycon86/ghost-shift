@@ -56,3 +56,16 @@ html{scroll-padding-top:82px}body{background:var(--page);color:var(--ink);font-s
 .beam-a { left: 38%; }
 .beam-b { left: 62%; }
 .crossing-pack { position: absolute; top: 28px; left: 10%; transform: translateX(-50%); color: #233f37; font-size: 25px; transition: left 300ms linear; }
+
+.cabinet-closeup { width: min(760px, calc(100% - 24px)); max-width: none; }
+.cabinet-closeup .cabinet-crossing { height: clamp(145px, 27vw, 230px); }
+.cabinet-closeup .cabinet-inside,
+.cabinet-outside { top: 10px; font-size: 13px; font-weight: 700; }
+.cabinet-outside { position: absolute; right: 10px; }
+.cabinet-closeup .crossing-beam { inset-block: 32px 10px; font-size: 13px; }
+.cabinet-closeup .crossing-pack {
+  top: 56%; max-width: 25%; padding: 5px;
+  color: white; background: #233f37; border-radius: 5px;
+  font-size: clamp(9px, 1.8vw, 15px); text-align: center;
+}
+#cabinetCloseupCount { font-weight: 700; }

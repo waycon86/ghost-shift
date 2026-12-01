@@ -286,23 +286,36 @@
       });
       controls.forEach((button, index) => button.addEventListener('click', async () => {
         if (crossingActive || !scanned || currentProfile() !== profile || !profile.items.includes(item)) return;
+        const dialog = byId('cabinetCloseup');
+        if (dialog.open) return;
         crossingActive = true;
+        const closeup = crossing.cloneNode(true);
+        closeup.querySelector('.crossing-pack').textContent = item.name;
+        closeup.querySelector('.beam-a').textContent = 'Beam A';
+        closeup.querySelector('.beam-b').textContent = 'Beam B';
+        closeup.append(element('span', 'cabinet-outside', 'Outside'));
+        byId('cabinetCloseupTitle').textContent = slot.cabinet + ' cabinet';
+        byId('cabinetCloseupVisual').replaceChildren(closeup);
+        const countLine = byId('cabinetCloseupCount');
+        countLine.textContent = `${item.onHand} on hand · Minimum ${item.minimum}`;
         const originalCount = item.onHand;
         const readings = index === 0 ? [0,1,3,2,0] : [0,2,3,1,0];
         try {
-          const pack = crossing.querySelector('.crossing-pack');
+          dialog.showModal();
+          const pack = closeup.querySelector('.crossing-pack');
           for (const [step, reading] of readings.entries()) {
             pack.style.left = [10, 38, 50, 62, 90][index === 0 ? step : 4 - step] + '%';
-            crossing.querySelector('.beam-a').classList.toggle('interrupted', Boolean(reading & 1));
-            crossing.querySelector('.beam-b').classList.toggle('interrupted', Boolean(reading & 2));
+            closeup.querySelector('.beam-a').classList.toggle('interrupted', Boolean(reading & 1));
+            closeup.querySelector('.beam-b').classList.toggle('interrupted', Boolean(reading & 2));
             if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
               await new Promise(resolve => setTimeout(resolve, 330));
             }
-            if (!crossing.isConnected || currentProfile() !== profile || !profile.items.includes(item) || item.onHand !== originalCount) return;
+            if (!dialog.open || !crossing.isConnected || currentProfile() !== profile || !profile.items.includes(item) || item.onHand !== originalCount) return;
           }
           const event = model.recordScan(profile, slot.id, scanned, readings);
           scanned = null;
           save(); render();
+          countLine.textContent = `${event.before} → ${event.after} on hand${event.after < item.minimum ? ' · Low stock' : ''}`;
           const order = index === 0 ? 'A → A+B → B' : 'B → A+B → A';
           byId('cabinetMessage').textContent = canSave
             ? `Simulated QR · ${item.name} · Beams ${order} → clear · ${event.before} → ${event.after} on hand`
