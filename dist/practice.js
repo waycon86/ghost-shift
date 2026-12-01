@@ -10,8 +10,9 @@
     return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}`;
   }
   function createItems(today = new Date()) {
-    const supplies = ['airway', 'trauma', 'medication', 'truck']
+    const supplies = ['airway', 'trauma', 'medication', 'peds', 'truck']
       .flatMap(bag => bagLibrary.exampleItems(bag))
+      .filter(item => item.id !== 'example-medication-oral-glucose')
       .map(item => ({
         ...item,
         status: item.id === 'example-trauma-1' ? 'unchecked' : 'ready',

@@ -25,3 +25,13 @@ html{scroll-padding-top:82px}body{background:var(--page);color:var(--ink);font-s
 @media(max-width:650px){.bag-copy strong{font-size:12px}.bag-tab small{font-size:10px}.qr-item{min-height:44px}.focus-item small{font-size:11px}}
 .restock-history{margin-top:15px;padding:11px 13px;border:1px solid #dce8e3;border-radius:7px;background:#f7faf8}.restock-history summary{cursor:pointer;font-size:12px;font-weight:700;color:#315c50}.restock-history p,.restock-history li{font-size:11px;line-height:1.5;color:#5e7970}.restock-history p{margin:8px 0}.restock-history ol{margin:0;padding-left:18px}.restock-history li+li{margin-top:5px}
 .stat-value small,.bag-tab small,.focus-note,.profile-agency,.small-print,.bag-note,.connection-note{color:#526d6c}.handoff-card-top,.mini-label{color:#4d6d5f}input::placeholder,textarea::placeholder{color:#657d79;opacity:1}
+
+.equipment-catalog-items {
+  max-height: 24rem;
+  overflow-y: auto;
+}
+#equipmentCatalog summary {
+  padding-block: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}

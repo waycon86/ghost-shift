@@ -30,8 +30,8 @@ test('low-stock alerts require explicit numeric quantities and do not guess from
   assert.equal(alerts.needsAttention({...sample, onHand:1, minimum:2}, now), true);
 });
 test('bag examples are explicitly unapproved, unchecked, and stay in their location', () => {
-  assert.deepEqual(bags.bags.map(x => x.id), ['airway','trauma','medication','truck','unassigned']);
-  for (const bag of ['airway','trauma','medication','truck']) {
+  assert.deepEqual(bags.bags.map(x => x.id), ['airway','trauma','medication','peds','truck','unassigned']);
+  for (const bag of ['airway','trauma','medication','peds','truck']) {
     const items = bags.exampleItems(bag);
     assert.ok(items.length > 0);
     assert.ok(items.every(item => item.bag === bag && item.status === 'unchecked' && item.source.includes('not an agency-approved list')));

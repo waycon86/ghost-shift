@@ -3,7 +3,7 @@
   const { counts, filterItems, handoffText, itemKind } = window.GhostShift;
   const { equipmentFor, addMissing, medicationExamplesFor, jurisdictions, referenceAvailable } = window.GhostShiftCatalog;
   const { itemAlerts, needsAttention } = window.GhostShiftAlerts;
-  const { bags, itemBag, label:bagLabel, exampleItems } = window.GhostShiftBags;
+  const { bags, itemBag, label:bagLabel, exampleItems, starterEquipment } = window.GhostShiftBags;
   const practice = window.GhostShiftPractice;
   const stock = window.GhostShiftStock;
   const profiles = window.GhostShiftProfiles;
@@ -15,6 +15,7 @@
     airway:'<path d="M12 4v6M10 8c-2-3-4-2-5 1L3 15c-.5 2 1 4 3 4 3 0 5-3 5-7V9M14 8c2-3 4-2 5 1l2 6c.5 2-1 4-3 4-3 0-5-3-5-7V9"/>',
     trauma:'<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 13.5h6M12 10.5v6"/>',
     medication:'<path d="M8 4.5h8v3l1.5 2v9a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5v-9L8 7.5zM8 7.5h8M9.5 13.5h5M12 11v5"/>',
+    peds:'<circle cx="12" cy="6" r="2.5"/><path d="M6 11h12M12 10v5m0 0-4 5m4-5 4 5"/>',
     truck:'<path d="M3 7h12v10H3zM15 10h3l3 3v4h-6zM7 17v2M18 17v2M7 10v4M5 12h4"/>',
     unassigned:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/>'
   };
@@ -97,7 +98,7 @@
     byId('profileAgency').textContent = currentProfile().agency ? `Agency or station: ${currentProfile().agency}` : 'Stored only on this device.';
   }
   function populateBagSelects() {
-    ['itemBag','medBag','editBag'].forEach(id => {
+    ['itemBag','medBag','editBag','equipmentCatalogLocation'].forEach(id => {
       const select = byId(id); select.replaceChildren();
       bags.forEach(bag => select.add(new Option(bag.name, bag.id)));
     });
@@ -267,7 +268,37 @@
     });
     profile.sensorEvents.slice(0,10).forEach(event=>events.append(element('li','',new Date(event.at).toLocaleString()+' · '+event.cabinet+' · '+event.direction+' · '+event.before+' → '+event.after)));
   }
+  function catalogEquipment() {
+    const vehicle = document.querySelector('input[name="vehicle"]:checked').value;
+    const templates = bags.flatMap(bag => exampleItems(bag.id)).filter(item => itemKind(item) === 'equipment');
+    return templates.concat(equipmentFor(vehicle, byId('referenceState').value));
+  }
+
+  function renderEquipmentCatalog() {
+    if (!byId('equipmentCatalog').open) return;
+    const query = byId('equipmentCatalogSearch').value.trim().toLowerCase();
+    const matches = catalogEquipment().filter(item => [item.name, item.group, item.source]
+      .some(value => value?.toLowerCase().includes(query)));
+    const list = byId('equipmentCatalogItems');
+    list.replaceChildren();
+    byId('equipmentCatalogCount').textContent = matches.length ? `${matches.length} matching equipment entries` : 'No matching equipment.';
+    matches.forEach(item => {
+      const row = element('div', 'med-item');
+      const details = element('div', '');
+      details.append(element('strong', '', item.name), element('div', 'item-meta', item.source));
+      const saved = state.items.some(entry => entry.id === item.id);
+      const button = element('button', 'button button-outline', saved ? 'Added' : 'Add');
+      button.type = 'button';
+      button.disabled = saved;
+      button.dataset.equipmentId = item.id;
+      button.setAttribute('aria-label', saved ? `${item.name} already added` : `Add ${item.name}`);
+      row.append(details, button);
+      list.append(row);
+    });
+  }
+
   function render() {
+    renderEquipmentCatalog();
     renderCabinets();
     byId('practiceBanner').hidden = !isPractice();
     byId('resetPractice').hidden = !isPractice();
@@ -367,6 +398,7 @@
     medicationLink.textContent = resource ? resource.label : 'Find your state EMS office ↗';
     byId('kitSummary').textContent = hasReference ? `${total} equipment prompts · ${vehicle === 'bls' ? 'BLS ground ambulance' : 'BLS plus ALS package'}` : `No ${stateName} reference list added yet`;
     byId('addKit').disabled = !hasReference;
+    renderEquipmentCatalog();
     byId('referenceBadge').textContent = `${stateName.toLocaleUpperCase()} · ${hasReference ? 'REFERENCE' : 'CUSTOM LIST'}`;
     byId('scopeSnapshot').textContent = isColorado
       ? 'Colorado medication examples below change with the provider level. They are a small selection, not a complete formulary, stocking list, or authorization.'
@@ -648,10 +680,11 @@
       if (editingProfile) { currentProfile().name = name; currentProfile().agency = byId('profileAgencyInput').value.trim(); event.target.reset(); profileFormVisible(false); renderProfiles(); save(); showToast('Truck details saved.'); return; }
       const settings = profileSettings(); save();
       const profile = profiles.createProfile(newId(), name, byId('profileAgencyInput').value.trim(), settings);
+      profile.items = starterEquipment();
       store.profiles.push(profile); store.activeId = profile.id; state = {items:profile.items, note:profile.note};
       bagFilter = 'all'; filter = 'all'; query = ''; category = ''; medicationFilter = 'all'; medicationQuery = '';
       byId('searchInput').value = ''; byId('medCheckSearch').value = ''; byId('handoffNote').value = '';
-      event.target.reset(); profileFormVisible(false); renderProfiles(); render(); renderMeds(); save(); showToast(`${name} created on this device.`);
+      event.target.reset(); profileFormVisible(false); renderProfiles(); render(); renderMeds(); save(); showToast(`${name} created with a starter equipment checklist.`);
     });
     byId('tryPractice').addEventListener('click', () => {
       const settings = profileSettings(); save();
@@ -788,6 +821,19 @@
     byId('searchInput').addEventListener('input', event => { query = event.target.value; renderList(); });
     byId('medCheckSearch').addEventListener('input', event => { medicationQuery = event.target.value; renderList('medication'); });
     byId('categoryFilter').addEventListener('change', event => { category = event.target.value; renderList(); });
+    byId('equipmentCatalog').addEventListener('toggle', renderEquipmentCatalog);
+    byId('equipmentCatalogSearch').addEventListener('input', renderEquipmentCatalog);
+    byId('equipmentCatalogItems').addEventListener('click', event => {
+      const button = event.target.closest('button[data-equipment-id]');
+      if (!button || button.disabled) return;
+      const item = catalogEquipment().find(entry => entry.id === button.dataset.equipmentId);
+      if (!item) return;
+      const bag = byId('equipmentCatalogLocation').value;
+      state.items = addMissing(state.items, [{...item, bag, kind:'equipment'}]);
+      save(); render();
+      byId('equipmentCatalogSearch').focus();
+      showToast(`${item.name} added to ${bagLabel(bag)}.`);
+    });
     byId('toggleAdd').addEventListener('click', () => { const show = byId('addForm').hidden; if (show) byId('itemBag').value = bagFilter === 'all' ? 'unassigned' : bagFilter; formVisible(show); });
     byId('cancelAdd').addEventListener('click', () => { formVisible(false); byId('toggleAdd').focus(); });
     byId('addForm').addEventListener('submit', event => {
