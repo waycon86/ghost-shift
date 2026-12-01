@@ -260,7 +260,12 @@
       const scan = element('button', 'button button-outline', 'Simulate QR scan');
       const visual = element('div', 'cabinet-scan-visual');
       visual.hidden = true;
+      const crossing = element('div', 'cabinet-crossing');
+      crossing.append(element('span', 'cabinet-inside', 'Cabinet'), element('span', 'crossing-beam beam-a', 'A'),
+        element('span', 'crossing-beam beam-b', 'B'), element('span', 'crossing-pack', '▰'));
+      crossing.setAttribute('aria-hidden', 'true');
       let scanned = null;
+      let crossingActive = false;
       const controls = ['Remove one', 'Return one'].map(title => {
         const button = element('button', 'button button-outline', title);
         button.type = 'button';
@@ -279,10 +284,22 @@
           byId('cabinetMessage').textContent = error.message;
         }
       });
-      controls.forEach((button, index) => button.addEventListener('click', () => {
-        if (!scanned || currentProfile() !== profile || !profile.items.includes(item)) return;
+      controls.forEach((button, index) => button.addEventListener('click', async () => {
+        if (crossingActive || !scanned || currentProfile() !== profile || !profile.items.includes(item)) return;
+        crossingActive = true;
+        const originalCount = item.onHand;
         const readings = index === 0 ? [0,1,3,2,0] : [0,2,3,1,0];
         try {
+          const pack = crossing.querySelector('.crossing-pack');
+          for (const [step, reading] of readings.entries()) {
+            pack.style.left = [10, 38, 50, 62, 90][index === 0 ? step : 4 - step] + '%';
+            crossing.querySelector('.beam-a').classList.toggle('interrupted', Boolean(reading & 1));
+            crossing.querySelector('.beam-b').classList.toggle('interrupted', Boolean(reading & 2));
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              await new Promise(resolve => setTimeout(resolve, 330));
+            }
+            if (!crossing.isConnected || currentProfile() !== profile || !profile.items.includes(item) || item.onHand !== originalCount) return;
+          }
           const event = model.recordScan(profile, slot.id, scanned, readings);
           scanned = null;
           save(); render();
@@ -293,8 +310,9 @@
         } catch (error) {
           byId('cabinetMessage').textContent = error.message;
         }
+        finally { crossingActive = false; }
       }));
-      card.append(scan, visual, ...controls);
+      card.append(crossing, scan, visual, ...controls);
       list.append(card);
     });
     profile.sensorEvents.slice(0,10).forEach(event=>events.append(element('li','',new Date(event.at).toLocaleString()+' · '+event.cabinet+' · '+event.direction+' · '+event.before+' → '+event.after)));

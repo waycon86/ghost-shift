@@ -4,7 +4,7 @@
 })(globalThis,function(){
   'use strict';
   const slots=[
-    ['Airway','example-airway-1','Adult BVM',4,2,'airway'],
+    ['Airway','example-airway-adult-oxygen-mask','Adult high-concentration oxygen mask',4,2,'airway'],
     ['Trauma','example-trauma-1','Tourniquet',4,2,'trauma'],
     ['Pediatrics','example-airway-2','Pediatric BVM',3,1,'airway'],
     ['Medications','practice-medication-1','Oral glucose (practice)',4,2,'medication'],

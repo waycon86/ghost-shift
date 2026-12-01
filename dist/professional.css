@@ -41,3 +41,18 @@ html{scroll-padding-top:82px}body{background:var(--page);color:var(--ink);font-s
   height: 112px;
   image-rendering: pixelated;
 }
+
+.cabinet-crossing {
+  position: relative;
+  height: 72px;
+  margin-block: 10px;
+  border-radius: 7px;
+  color: #203f35;
+  background: linear-gradient(to right, #dcebe0 38%, #f4f8f4 38%);
+}
+.cabinet-inside { position: absolute; top: 4px; left: 5px; font-size: 10px; }
+.crossing-beam { position: absolute; inset-block: 5px; border-left: 2px solid #17825b; padding-left: 3px; font-weight: 700; }
+.crossing-beam.interrupted { color: #9c3618; border-color: #b34b21; border-left-style: dashed; }
+.beam-a { left: 38%; }
+.beam-b { left: 62%; }
+.crossing-pack { position: absolute; top: 28px; left: 10%; transform: translateX(-50%); color: #233f37; font-size: 25px; transition: left 300ms linear; }
